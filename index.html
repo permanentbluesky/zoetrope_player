@@ -67,43 +67,59 @@
         }
 
         // 2. 물리 상호작용 변수
-        let rotation = 0;      // 현재 각도
-        let velocity = 0;      // 현재 회전 속도
+        let rotation = 0;
+        let velocity = 0;
         let isDragging = false;
-        let lastMouseX = 0;
-        let friction = 0.99;   // 마찰력 (1에 가까울수록 오래 돎)
+        let lastX = 0;
+        let friction = 0.97; // 모바일에서는 조금 더 부드럽게 멈추도록 설정
 
-        // 마우스 이벤트 핸들러
-        window.addEventListener('mousedown', (e) => {
+        // 마우스 & 터치 통합 시작 함수
+        function onStart(e) {
             isDragging = true;
-            lastMouseX = e.clientX;
-            velocity = 0; // 잡는 순간 멈춤
-        });
+            // 터치 이벤트면 e.touches[0].clientX, 마우스면 e.clientX 사용
+            lastX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            velocity = 0;
+        }
 
-        window.addEventListener('mousemove', (e) => {
+        // 마우스 & 터치 통합 이동 함수
+        function onMove(e) {
             if (!isDragging) return;
             
-            const deltaX = e.clientX - lastMouseX;
-            velocity = deltaX * 0.5; // 드래그 강도가 속도가 됨
+            const currentX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const deltaX = currentX - lastX;
+            
+            velocity = deltaX * 0.4; // 감도 조절
             rotation += velocity;
-            lastMouseX = e.clientX;
-        });
+            lastX = currentX;
+            
+            // 모바일 브라우저의 '당겨서 새로고침' 방지
+            if(e.cancelable) e.preventDefault();
+        }
 
-        window.addEventListener('mouseup', () => {
+        function onEnd() {
             isDragging = false;
-        });
+        }
 
-        // 3. 애니메이션 루프 (물리 엔진 역할)
+        // 이벤트 리스너 등록 (마우스)
+        window.addEventListener('mousedown', onStart);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onEnd);
+
+        // 이벤트 리스너 등록 (터치)
+        window.addEventListener('touchstart', onStart, { passive: false });
+        window.addEventListener('touchmove', onMove, { passive: false });
+        window.addEventListener('touchend', onEnd);
+
         function update() {
             if (!isDragging) {
-                // 마우스를 뗐을 때 관성에 의해 회전
                 rotation += velocity;
-                velocity *= friction; // 서서히 감속
+                velocity *= friction;
+                
+                // 속도가 아주 느려지면 완전히 멈춤
+                if (Math.abs(velocity) < 0.01) velocity = 0;
             }
 
-            // 원통 회전 적용
             cylinder.style.transform = `rotateY(${rotation}deg)`;
-            
             requestAnimationFrame(update);
         }
 
