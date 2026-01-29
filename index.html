@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>조이트로프</title>
+    <style>
+        body { margin: 0; background: #ffffff; display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; color: white; user-select: none; }
+        .scene { width: 500px; height: 500px; perspective: 1200px; cursor: grab; }
+        .scene:active { cursor: grabbing; }
+        
+        .cylinder {
+            width: 100%; height: 100%; position: relative;
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+
+        .panel {
+            position: absolute; width: 140px; height: 110px;
+            left: 180px; top: 160px;
+            backface-visibility: visible;
+        }
+
+        .slit {
+            background: #000;
+            clip-path: polygon(0% 0%, 49% 0%, 49% 100%, 0% 100%, 0% 0%, 100% 0%, 100% 100%, 51% 100%, 51% 0%, 100% 0%);
+            z-index: 2;
+        }
+
+        .frame {
+            background-color: #eee;
+            background-size: cover;
+            background-position: center;
+            z-index: 1;
+            border: 1px solid #111;
+        }
+
+        .info { position: absolute; bottom: 30px; color: #555; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div class="scene" id="scene">
+        <div id="cylinder" class="cylinder"></div>
+    </div>
+    <div class="info">마우스로 원통을 잡고 빠르게 휘둘러 보세요!</div>
+
+    <script>
+        const cylinder = document.getElementById('cylinder');
+        const totalFrames = 10;
+        const radius = 250;
+
+        // 1. 초기 원통 구성
+        for (let i = 1; i <= totalFrames; i++) {
+            const angle = (i - 1) * (360 / totalFrames);
+            
+            const slit = document.createElement('div');
+            slit.className = 'panel slit';
+            slit.style.transform = `rotateY(${angle}deg) translateZ(${radius}px)`;
+            cylinder.appendChild(slit);
+
+            const frame = document.createElement('div');
+            frame.className = 'panel frame';
+            const num = i < 10 ? '0' + i : i; 
+            frame.style.backgroundImage = `url('./dog_${num}.png')`;
+            frame.style.transform = `rotateY(${angle}deg) translateZ(${radius - 1}px)`;
+            cylinder.appendChild(frame);
+        }
+
+        // 2. 물리 상호작용 변수
+        let rotation = 0;      // 현재 각도
+        let velocity = 0;      // 현재 회전 속도
+        let isDragging = false;
+        let lastMouseX = 0;
+        let friction = 0.99;   // 마찰력 (1에 가까울수록 오래 돎)
+
+        // 마우스 이벤트 핸들러
+        window.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            lastMouseX = e.clientX;
+            velocity = 0; // 잡는 순간 멈춤
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            const deltaX = e.clientX - lastMouseX;
+            velocity = deltaX * 0.5; // 드래그 강도가 속도가 됨
+            rotation += velocity;
+            lastMouseX = e.clientX;
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        // 3. 애니메이션 루프 (물리 엔진 역할)
+        function update() {
+            if (!isDragging) {
+                // 마우스를 뗐을 때 관성에 의해 회전
+                rotation += velocity;
+                velocity *= friction; // 서서히 감속
+            }
+
+            // 원통 회전 적용
+            cylinder.style.transform = `rotateY(${rotation}deg)`;
+            
+            requestAnimationFrame(update);
+        }
+
+        update();
+    </script>
+</body>
+</html>
